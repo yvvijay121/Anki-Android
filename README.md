@@ -1,17 +1,56 @@
+# AnkiDroid 2.16.5 — TLS Fix for Old Android (API 21–22)
+
+> **This is an unofficial fork.** It patches AnkiDroid 2.16.5 (the last release supporting Android 5.x / API 21) so that **AnkiWeb sync works on devices with outdated system TLS and CA certificates** — e.g. phones with locked bootloaders that can't update past Android 5.1.
+
+## The problem
+
+Stock AnkiDroid 2.16.5 installs and runs on Android 5.x, but AnkiWeb sync fails with:
+
+```
+SSLException while building HttpClient
+CertPathValidatorException: Trust anchor for certification path not found
+```
+
+The cause: the phone's 2015/2016 system TLS provider and CA trust store are too old to negotiate with AnkiWeb's current certificate chain, and you can't update the OS (locked bootloader, no root).
+
+## The fix
+
+This fork bundles its own modern TLS stack and CA certificates so the app doesn't depend on the OS:
+
+| Component | What it does |
+|-----------|-------------|
+| **[Conscrypt](https://github.com/nicoulaj/conscrypt) 2.5.2** | Replaces the OS TLS engine — provides TLS 1.3 on Android 5.x |
+| **Mozilla CA bundle** (118 root certs) | Bundled in `assets/mozilla-cacerts.pem` so modern CAs are trusted regardless of the OS store |
+| **UnifiedTrustManager** | Merges bundled + system CAs, so both old and new roots work |
+
+**Result:** TLS 1.3 negotiated successfully on a Moto E 2015 (XT1526, Android 5.1, API 22, locked bootloader).
+
+## How to use
+
+Download the pre-built APK from [Releases](../../releases), or build it yourself:
+
+```bash
+# Requires JDK 17 and Android SDK with compileSdk 33 + NDK 22.0.7026061
+git checkout custom-tls-build
+./gradlew :AnkiDroid:assembleFullDebug
+adb install AnkiDroid/build/outputs/apk/full/debug/AnkiDroid-full-armeabi-v7a-debug.apk
+```
+
+The debug APK installs alongside the Play Store version (different package ID: `com.ichi2.anki.debug`).
+
+## Upstream
+
+Based on [ankidroid/Anki-Android](https://github.com/ankidroid/Anki-Android) tag `v2.16.5`. All changes are on the `custom-tls-build` branch.
+
+---
+
+*Original README follows.*
+
+---
+
 <p align="center">
 <img src="docs/graphics/logos/banner_readme.png"/>
 </p>
-
-<a href="https://github.com/ankidroid/Anki-Android/releases"><img src="https://img.shields.io/github/v/release/ankidroid/Anki-Android" alt="release"/></a>
-<a href="https://github.com/ankidroid/Anki-Android/actions"><img src="https://img.shields.io/github/checks-status/ankidroid/Anki-Android/main?label=build" alt="build"/></a>
-<a href="https://opencollective.com/ankidroid"><img src="https://img.shields.io/opencollective/all/ankidroid" alt="Open Collective backers and sponsors"/></a>
-<a href="https://github.com/ankidroid/Anki-Android/issues"><img src="https://img.shields.io/github/commit-activity/m/ankidroid/Anki-Android" alt="commit-activity"/></a>
-<a href="https://github.com/ankidroid/Anki-Android/network/members"><img src="https://img.shields.io/github/forks/ankidroid/Anki-Android" alt="forks"/></a>
-<a href="https://github.com/ankidroid/Anki-Android/stargazers"><img src="https://img.shields.io/github/stars/ankidroid/Anki-Android" alt="stars"/></a>
-<a href="https://crowdin.com/project/ankidroid"><img src="https://badges.crowdin.net/ankidroid/localized.svg"></img></a>
-<a href="https://github.com/ankidroid/Anki-Android/graphs/contributors"><img src="https://img.shields.io/github/contributors/ankidroid/Anki-Android" alt="contributors"/></a>
-<a href="https://discord.gg/qjzcRTx"><img src="https://img.shields.io/discord/368267295601983490"></img></a>
-<a href="https://github.com/ankidroid/Anki-Android/blob/main/COPYING"><img src="https://img.shields.io/github/license/ankidroid/Anki-Android" alt="license"/></a>
 
 # AnkiDroid
 A semi-official port of the open source [Anki](https://apps.ankiweb.net/index.html) spaced repetition flashcard system to Android. Memorize anything with AnkiDroid!
