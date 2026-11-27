@@ -50,9 +50,11 @@ import com.ichi2.compat.CompatHelper
 import com.ichi2.libanki.Utils
 import com.ichi2.utils.*
 import net.ankiweb.rsdroid.BackendFactory
+import org.conscrypt.Conscrypt
 import timber.log.Timber
 import timber.log.Timber.DebugTree
 import java.io.InputStream
+import java.security.Security
 import java.util.regex.Pattern
 
 /**
@@ -72,6 +74,12 @@ open class AnkiDroidApp : Application() {
      * On application creation.
      */
     override fun onCreate() {
+        try {
+            Security.insertProviderAt(Conscrypt.newProvider(), 1)
+        } catch (e: Throwable) {
+            Log.e(TAG, "Failed to install Conscrypt", e)
+        }
+
         BackendFactory.defaultLegacySchema = BuildConfig.LEGACY_SCHEMA
         try {
             Os.setenv("PLATFORM", Utils.syncPlatform(), false)
